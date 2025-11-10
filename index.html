@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV de Conocimiento Dinámico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"></link>
+    <style>
+    body {
+         background: url('https://drive.google.com/thumbnail?id=1rrosHuWNrceKBaz8rSVkkBB2sbGeh6Qg');
+    }
+
+    @keyframes rotateSpiral {
+            to { transform: rotate(360deg); }
+        }
+        .bg-cv-image {
+            position: relative;
+            padding: 10px;
+            background-color: #1a1a1a;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.9), 0 4px 6px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            z-index: 10;
+        }
+        .bg-cv-image::before {
+            content: 'CV';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 6rem;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.2);
+            pointer-events: none;
+            margin: 10px;
+            z-index: 1;
+        }
+        .bg-cv-image::after {
+            content: '';
+            position: absolute;
+            top: -100%;
+            left: -100%;
+            width: 300%;
+            height: 300%;
+            background: conic-gradient(
+                from 0deg, #FFD700 0deg, #FFD700 10%, #00BFFF 20%, #00BFFF 30%, 
+                #FF4500 40%, #FF4500 50%, #1a1a1a 60%, #1a1a1a 100%
+            );
+            animation: rotateSpiral 5s linear infinite;
+            transform-origin: 50% 50%;
+            z-index: 0;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+        <div class="max-w-4xl mx-auto bg-white p-6 md:p-8 rounded-lg shadow-xl mb-10 overflow-hidden">
+                <div class="rounded-xl shadow-lg bg-cv-image border-4 ${item.border} overflow-hidden w-full">
+        
+            <div class="flex flex-col md:flex-row items-center border-t-4 border-b-4">
+                
+                <div class="flex-shrink-0 mb-6 md:mb-0 md:mr-8">
+                    <img class="w-32 h-32 rounded-full shadow-md object-cover" 
+                         src="https://via.placeholder.com/150" 
+                         alt="Foto de perfil">
+                </div>
+    
+                <div>
+                    <h2 class="text-3xl md:text-4xl font-extrabold  text-white">
+                        JHON FREDY PEREZ JIMENEZ
+                    </h2>
+                    
+                    <p class="mt-3 text-lg text-gray-600 flex items-center">
+                        <i class="fas fa-envelope mr-3 text-gray-400"></i>
+                        <a href="mailto:tu-email@dominio.com" 
+                           class="hover:text-blue-600 hover:underline">
+                        </a>
+                    </p>
+                    
+                    <p class="mt-2 text-lg text-gray-600 flex items-center">
+                        <i class="fas fa-phone-alt mr-3 text-gray-400"></i>
+                        <span></span>
+                    </p>
+                    
+                    <p class="mt-2 text-lg text-gray-600 flex items-center">
+                        <i class="fab fa-linkedin mr-3 text-gray-400"></i>
+                        <a href="#" 
+                           class="hover:text-blue-600 hover:underline">
+                           https://www.linkedin.com/in/jhon-fredy-perez-jimenez/
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+</div>
+</div>
+
+        <h1 class="text-4xl font-bold text-gray-800 mb-8 text-center">Mi CV Dinámico de Logros</h1>
+        
+        <div id="filter-controls" class="max-w-4xl mx-auto mb-4"></div>
+
+        <div id="global-index-container" 
+        class="top-10 z-10 max-w-4xl mx-auto p-6 border-t-8 border-b-4 bg-white shadow-lg rounded-lg mb-8 ">
+            </div>
+    
+        <div id="parts-content" class="max-w-4xl mx-auto "></div>
+            </body>
+    <script>
+        const PARENT_CONTAINER_ID = "parts-content"; 
+        const sheetsFileID = '1GFCujbG0_fFlsjGhWtMOsDgWYzmUlyBm2mFvS5Dg9O8';  
+                const sheetIndex = 0; 
+                const SHEETSRESPONSE = `https://docs.google.com/spreadsheets/d/${sheetsFileID}/gviz/tq?tqx=out:json&tq&gid=${sheetIndex}`;
+        let KNOWLEDGE_CATEGORIES = [];
+let openKnowledgeIndex = null;
+
+let KNOWLEDGE_BLOCK_NODES = []; 
+let isFilteredView = false;
+let activeKnowledgeIndex = null;
+
+function slugify(text) {
+    if (!text) return 'no-id';
+    return text.toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, '') 
+        .replace(/[\s_-]+/g, '-')  
+        .replace(/^-+|-+$/g, '');  
+}
+
+
+function parseSheetJsonp(data) {
+    const jsonStart = data.indexOf('{');
+    if (jsonStart === -1) return null;
+
+    let jsonString = data.substring(jsonStart).trim();
+    jsonString = jsonString.replace(/\);$/, '');
+
+    try {
+        return JSON.parse(jsonString);
+    } catch (e) {
+        console.error('❌ Error al parsear el JSON:', e);
+        return null;
+    }
+}
+
+
+function transformSheetData(sheetData) {
+
+const rows = sheetData.table?.rows || [];
+const categoriesMap = {};
+
+rows.forEach((row,index) => {
+    if(index === 0){ 
+        return;
+    }
+
+    const cellData = row.c;
+
+    const categoryTitle = cellData[0]?.v || 'Sin Categoría';
+    const categorySlug = slugify(categoryTitle);
+    const insightName = cellData[3]?.v || 'Logro Desconocido';
+    const insightLink = cellData[4]?.v || '#';
+    const insightDate = cellData[5]?.v || 'Fecha Desconocida';
+    const categoryIcon = cellData[6]?.v || 'fas fa-info-circle';
+    const categoryColor = cellData[7]?.v || 'gray';
+    const categoryDescription = cellData[1]?.v || 'Descripción no disponible.';
+
+    if (!categoriesMap[categorySlug]) {
+        categoriesMap[categorySlug] = {
+            id: categorySlug,
+            title: categoryTitle,
+            icon: categoryIcon,
+            color: categoryColor,
+            description: categoryDescription,
+            insights: []
+        };
+    }
+
+    const insightSlug = slugify(insightName);
+    const insightId = `${categorySlug}-insight-${categoriesMap[categorySlug].insights.length}`;
+    
+    categoriesMap[categorySlug].insights.push({
+        name: insightName,
+        link: insightLink,
+        dat: insightDate,
+        id: insightId 
+    });
+});
+
+return Object.values(categoriesMap);
+}
+
+async function loadPartsFromSheet(sheetUrl) {
+    const parent = document.getElementById(PARENT_CONTAINER_ID);
+    if (!parent) {
+        return console.error(`Contenedor #${PARENT_CONTAINER_ID} no encontrado.`);
+    }
+
+    try {
+        const response = await fetch(sheetUrl);
+        if (!response.ok) {
+            throw new Error(`Error HTTP: ${response.status}`);
+        }
+
+        const textResponse = await response.text();
+        const partFeed = parseSheetJsonp(textResponse);
+
+        if (partFeed) {
+            KNOWLEDGE_CATEGORIES = transformSheetData(partFeed);
+            renderKnowledgeCV();
+            renderGlobalIndex();
+        } else {
+            throw new Error('El formato de datos recibido no es válido (esperado JSONP).');
+        }
+
+    } catch (error) {
+        console.error("❌ Error al cargar los datos:", error);
+        parent.innerHTML = `<p style="color: red; padding: 20px;">Error al cargar datos: ${error.message}. Verifica la URL y el formato de la hoja de cálculo.</p>`;
+    }
+}
+const createKnowledgeItem = (categoryData, index) => {
+    // Busca esta línea y añade el id="${item.id}"
+    const insightsHtml = categoryData.insights.map(item => `
+        <li id="${item.id}" class="flex justify-between items-start py-2"> 
+            <span class="text-gray-800 font-medium">${item.name}</span>
+    
+    
+      <div class="text-right ml-4">
+                <span class="block text-xs text-gray-500">${item.dat}</span>
+                <a href="https://drive.google.com/file/d/${item.link}" target="_blank"
+                
+                   class="text-xs text-${categoryData.color}-500 hover:text-${categoryData.color}-700 font-bold transition duration-150">
+                    <i class="fas fa-external-link-alt ml-1"></i> / CERTIFICADO 🏅
+                </a>
+            </div>
+        </li>
+    `).join('');
+
+    const htmlTemplate = `
+        <button id="header-knowledge-${index}"
+                class="w-full text-left p-5 border-b-2 border-${categoryData.color}-500 bg-white hover:bg-gray-50 transition duration-150 ease-in-out focus:outline-none">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xl font-extrabold text-${categoryData.color}-600 flex items-center">
+                    <i class="${categoryData.icon} mr-4 text-2xl"></i> ${categoryData.title}
+                </h3>
+                <svg id="arrow-knowledge-${index}" class=" bg-${categoryData.color}-200 image-grid-display rounded-b-lg w-[7%] h-9 text-gray-400 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+            </div>
+            <p class="mt-2 text-sm text-gray-500">${categoryData.description}</p>
+        </button>
+
+        <div id="content-knowledge-${index}"
+             class="overflow-hidden transition-all duration-500 ease-in-out"
+             style="max-height: 0px;">
+            <div class="p-5 bg-${categoryData.color}-50/50">
+                <h4 class="text-lg font-semibold mb-3 text-${categoryData.color}-700 border-b border-${categoryData.color}-200 pb-1">Logros Recientes y Vínculos:</h4>
+                <ul class="space-y-3">
+                    ${insightsHtml}
+                </ul>
+            </div>
+        </div>
+    `;
+
+    const wrapper = document.createElement('div');
+    wrapper.id = `knowledge-block-${categoryData.id}`; 
+    wrapper.className = `knowledge-block rounded-lg shadow-xl border-t-8 border-${categoryData.color}-600 bg-white mb-6`;
+    wrapper.innerHTML = htmlTemplate;
+
+    return wrapper;
+};
+function enterFilteredView(clickedIndex) {
+    const container = document.getElementById(PARENT_CONTAINER_ID);
+    const clickedNode = KNOWLEDGE_BLOCK_NODES[clickedIndex];
+
+    container.innerHTML = ''; 
+    container.appendChild(clickedNode); 
+    
+    isFilteredView = true;
+    activeKnowledgeIndex = clickedIndex;
+    
+    toggleKnowledgeBlock(clickedIndex);
+    
+    renderFilterButton(); 
+}
+
+function restoreFullView() {
+    const container = document.getElementById(PARENT_CONTAINER_ID);
+    container.innerHTML = ''; 
+    
+    KNOWLEDGE_BLOCK_NODES.forEach(node => container.appendChild(node)); 
+    
+    if (openKnowledgeIndex !== null) {
+        toggleKnowledgeBlock(openKnowledgeIndex, true); 
+    }
+
+    isFilteredView = false;
+    activeKnowledgeIndex = null;
+    
+    renderFilterButton();
+}
+
+const toggleFilteredView = (clickedIndex) => {
+    if (isFilteredView && activeKnowledgeIndex === clickedIndex) {
+        restoreFullView();
+    } else {
+        enterFilteredView(clickedIndex);
+    }
+};
+function renderFilterButton() {
+    const container = document.getElementById('filter-controls');
+    if (!container) return;
+
+    if (isFilteredView) {
+    } else {
+        container.innerHTML = '';
+    }
+}
+
+function renderGlobalIndex() {
+    const container = document.getElementById('global-index-container');
+    if (!container || KNOWLEDGE_CATEGORIES.length === 0) {
+        container.style.display = 'none'; 
+        return;
+    }
+
+    let linksHtml = '<h3 class="text-xl font-bold text-gray-700 mb-4">Índice de Logros</h3>';
+    linksHtml += '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2">';
+
+    KNOWLEDGE_CATEGORIES.forEach((category, categoryIndex) => {
+        category.insights.forEach(item => {
+            linksHtml += `
+                <a href="#${item.id}" 
+                   data-category-index="${categoryIndex}" 
+                   data-target-id="${item.id}"
+                   class="global-link text-sm text-blue-600 hover:text-blue-800 hover:underline truncate"
+                   title="${item.name}">
+                   <i class="fas fa-link fa-xs mr-1 opacity-60"></i> ${item.name}
+                </a>
+            `;
+        });
+    });
+
+    linksHtml += '</div>';
+    container.innerHTML = linksHtml;
+
+    document.querySelectorAll('.global-link').forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault(); 
+
+            const targetId = e.currentTarget.dataset.targetId;
+            const categoryIndex = parseInt(e.currentTarget.dataset.categoryIndex, 10);
+            const targetElement = document.getElementById(targetId);
+
+            if (!targetElement) return; 
+
+            if (isFilteredView) {
+                restoreFullView();
+            }
+
+            if (openKnowledgeIndex !== categoryIndex) {
+                toggleKnowledgeBlock(categoryIndex);
+            }
+
+            setTimeout(() => {
+                targetElement.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center' 
+                });
+                targetElement.classList.add('transition', 'duration-300', 'bg-yellow-100');
+                setTimeout(() => {
+                    targetElement.classList.remove('bg-yellow-100');
+                }, 1500);
+            }, 500); 
+        });
+    });
+}
+
+
+
+
+
+const toggleKnowledgeBlock = (index, forceClose = false) => {
+    const content = document.getElementById(`content-knowledge-${index}`);
+    const arrow = document.getElementById(`arrow-knowledge-${index}`);
+
+    if (!content || !arrow) return;
+
+    const isCurrentlyOpen = openKnowledgeIndex === index;
+
+    if (!isFilteredView && openKnowledgeIndex !== null && openKnowledgeIndex !== index) {
+        const prevContent = document.getElementById(`content-knowledge-${openKnowledgeIndex}`);
+        const prevArrow = document.getElementById(`arrow-knowledge-${openKnowledgeIndex}`);
+        if (prevContent) prevContent.style.maxHeight = '0px';
+        if (prevArrow) prevArrow.classList.remove('rotate-180');
+    }
+
+    if (isCurrentlyOpen || forceClose) {
+        content.style.maxHeight = '0px';
+        arrow.classList.remove('rotate-180');
+        openKnowledgeIndex = null;
+    
+    } else {
+        content.style.maxHeight = `${content.scrollHeight}px`; 
+        arrow.classList.add('rotate-180');
+        openKnowledgeIndex = index;
+    }
+};
+const renderKnowledgeCV = () => {
+    const container = document.getElementById(PARENT_CONTAINER_ID);
+    if (!container) return;
+
+    container.innerHTML = '';
+    
+    KNOWLEDGE_BLOCK_NODES = [];
+    isFilteredView = false;
+    activeKnowledgeIndex = null;
+    openKnowledgeIndex = null; 
+    renderFilterButton();
+    KNOWLEDGE_CATEGORIES.forEach((item, index) => {
+        const node = createKnowledgeItem(item, index);
+        const button = node.querySelector('button');
+        
+        if (button) {
+            button.addEventListener('click', () => toggleFilteredView(index));
+        }
+
+        KNOWLEDGE_BLOCK_NODES.push(node);
+        container.appendChild(node);
+    });
+};
+document.addEventListener("DOMContentLoaded", function() {
+    console.log(`Cargando datos desde: ${SHEETSRESPONSE}`);
+    loadPartsFromSheet(SHEETSRESPONSE); 
+});
+</script>
+</body>
+</html>
